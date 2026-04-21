@@ -1,0 +1,94 @@
+<!--
+  Generated with Claude AI (Anthropic). Throwaway dev console for manual
+  verification of the API during Phase 2-4. Not the real dashboard.
+-->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Agents Dev</title>
+  <style>
+    body { font-family: system-ui; max-width: 1720px; margin: 2em auto; padding: 1em; }
+    .layout { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5em; align-items: start; }
+    section { border: 1px solid #ccc; padding: 1em; margin: 0 0 1em 0; border-radius: 4px; }
+    input, button { padding: 0.5em; margin: 0.25em; font-size: 1em; }
+    #log { background: #f4f4f4; padding: 1em; font-family: monospace; font-size: 0.9em;
+           white-space: pre-wrap; height: calc(100vh - 8em); overflow-y: auto; border-radius: 4px; }
+    .log-section { position: sticky; top: 1em; }
+    .err { color: #c00; }
+    h2 { margin-top: 0; font-size: 1.1em; }
+  </style>
+</head>
+<body>
+  <h1>Agents Dev Console</h1>
+
+  <div class="layout">
+    <div>
+      <section>
+        <h2>Auth</h2>
+        <input id="email" placeholder="email" />
+        <input id="password" type="password" placeholder="password" />
+        <br/>
+        <button onclick="req('POST','/api/auth/register',creds())">Register</button>
+        <button onclick="req('POST','/api/auth/login',creds())">Login</button>
+        <button onclick="req('POST','/api/auth/logout')">Logout</button>
+      </section>
+
+      <section>
+        <h2>Integrations</h2>
+        <button onclick="connectGmail()">Connect Gmail</button>
+      </section>
+
+      <section>
+        <h2>Integration CRUD</h2>
+        <button onclick="req('GET','/api/integrations')">List</button>
+        <br/>
+        <input id="integration_id" placeholder="integration id" size="40" />
+        <br/>
+        <button onclick="req('GET','/api/integrations/'+getId())">Get</button>
+        <button onclick="req('POST','/api/integrations/'+getId()+'/test')">Test</button>
+        <button onclick="req('DELETE','/api/integrations/'+getId())">Delete</button>
+      </section>
+    </div>
+
+    <section class="log-section">
+      <h2>Log <button onclick="document.getElementById('log').innerHTML = ''">Clear</button></h2>
+      <div id="log"></div>
+    </section>
+  </div>
+
+  <script>
+    const log = (msg, err) => {
+      const el = document.getElementById('log');
+      const line = document.createElement('div');
+      if (err) line.className = 'err';
+      line.textContent = new Date().toLocaleTimeString() + ' ' + msg;
+      el.insertBefore(line, el.firstChild);
+    };
+
+    const creds = () => ({
+      email: document.getElementById('email').value,
+      password: document.getElementById('password').value,
+    });
+
+    const getId = () => document.getElementById('integration_id').value.trim();
+
+    const req = async (method, path, body) => {
+      const opts = { method, headers: {} };
+      if (body) {
+        opts.body = JSON.stringify(body);
+        opts.headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(path, opts);
+      const text = await res.text();
+      let data; try { data = JSON.parse(text); } catch { data = text; }
+      log(`${method} ${path} → ${res.status} ${JSON.stringify(data)}`, !res.ok);
+      return { ok: res.ok, data };
+    };
+
+    const connectGmail = async () => {
+      const r = await req('POST', '/api/integrations/gmail/connect');
+      if (r.ok && r.data.auth_url) window.location.href = r.data.auth_url;
+    };
+  </script>
+</body>
+</html>

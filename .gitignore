@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
+.DS_Store
+node_modules/
+migrations/versions/__pycache__/
+.python-version
+
+# secrets — never commit
+.env
+ai-agents-platform.code-workspace
+

@@ -1,0 +1,70 @@
+version: "3.9"
+
+services:
+  # web:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: agents-web
+  #   command: uv run gunicorn -w 4 -b 0.0.0.0:5000 "app:create_app()"
+  #   ports:
+  #     - "5000:5000"
+  #   env_file:
+  #     - .env
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #   entrypoint: ["/bin/bash", "/app/entrypoint.sh"]
+  #   restart: unless-stopped
+
+  # worker:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: agents-worker
+  #   command: uv run celery -A celery_worker.celery worker --loglevel=info
+  #   env_file:
+  #     - .env
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #   restart: unless-stopped
+
+  db:
+    image: docker.io/library/postgres:16-alpine
+    container_name: agents-db
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER?required}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD?required}
+      - POSTGRES_DB=${POSTGRES_DB?required}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER?required} -d ${POSTGRES_DB?required}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/library/redis:7-alpine
+    tmpfs:
+      - /data
+    container_name: agents-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

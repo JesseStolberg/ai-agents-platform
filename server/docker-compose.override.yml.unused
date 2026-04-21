@@ -1,0 +1,14 @@
+version: "3.9"
+
+services:
+  web:
+    command: uv run flask run --host=0.0.0.0 --debug
+    volumes:
+      - .:/app:z
+    environment:
+      - FLASK_ENV=development
+
+  worker:
+    command: uv run celery -A celery_worker.celery worker --loglevel=debug
+    volumes:
+      - .:/app:z
